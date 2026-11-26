@@ -12,8 +12,8 @@ class SslcommerzGateway implements GatewayInterface
 
     public function __construct()
     {
-        $this->storeId = config('billing.gateways.sslcommerz.store_id', env('SSLCOMMERZ_STORE_ID'));
-        $this->storePassword = config('billing.gateways.sslcommerz.store_password', env('SSLCOMMERZ_STORE_PASSWORD'));
+        $this->storeId = (string) (config('billing.gateways.sslcommerz.store_id') ?? env('SSLCOMMERZ_STORE_ID') ?? '');
+        $this->storePassword = (string) (config('billing.gateways.sslcommerz.store_password') ?? env('SSLCOMMERZ_STORE_PASSWORD') ?? '');
         $this->apiBase = config('billing.gateways.sslcommerz.sandbox', true)
             ? 'https://sandbox.sslcommerz.com/gwprocess/v4/api.php'
             : 'https://securepay.sslcommerz.com/gwprocess/v4/api.php';

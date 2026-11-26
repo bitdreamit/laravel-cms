@@ -20,7 +20,10 @@ if (! function_exists('tenant_has_feature')) {
         $tenant = tenant();
         if (! $tenant) return false;
 
-        $features = data_get($tenant->data, 'features', []);
+        // stancl VirtualColumn: attributes like `features` are stored inside
+        // the JSON `data` column and decoded back onto the model, so read
+        // them as virtual attributes (with a fallback for legacy writes).
+        $features = $tenant->features ?? data_get($tenant->data, 'features', []);
 
         // V4 features are off by default
         $v4Features = [
@@ -74,5 +77,25 @@ if (! function_exists('wildcard_segment')) {
     function wildcard_segment(): ?string
     {
         return request()->attributes->get('wildcard_segment');
+    }
+}
+
+if (! function_exists('decode_request_json')) {
+    /**
+     * Decode JSON string fields sent from HTML textareas into arrays before
+     * validation. Safe on missing/invalid JSON (leaves value untouched so
+     * validation reports a proper error instead of a fatal).
+     */
+    function decode_request_json(\Illuminate\Http\Request $request, array $fields): void
+    {
+        foreach ($fields as $field) {
+            $value = $request->input($field);
+            if (is_string($value) && trim($value) !== '') {
+                $decoded = json_decode($value, true);
+                if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+                    $request->merge([$field => $decoded]);
+                }
+            }
+        }
     }
 }

@@ -5,7 +5,7 @@ namespace App\Domain\Workflow\Services;
 use App\Models\Tenant\WorkflowInstance;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
-use Twig\Sandbox\Extension\SandboxExtension;
+use Twig\Extension\SandboxExtension;
 use Twig\Sandbox\SecurityPolicy;
 
 /**

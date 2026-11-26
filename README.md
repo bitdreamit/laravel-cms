@@ -51,30 +51,72 @@ A custom-built, Statamic-class Laravel 12 CMS with multi-tenant billing, multi-d
 - **Audit Streaming**: 6 destination types (Splunk HEC, Datadog, Elastic, Logtail, HTTP webhook, Syslog) with tamper-evident chain hashing
 - **Form Analytics & Lead Scoring**: per-form conversion funnels, weighted lead scoring, sales rep assignment
 
-## Installation
+## Installation (tested — verified working)
 
 ```bash
-# 1. Clone and install dependencies
-git clone <your-repo> laravel-cms-v4
-cd laravel-cms-v4
+# 1. Install dependencies
 composer install
 
 # 2. Configure environment
 cp .env.example .env
 php artisan key:generate
-# Edit .env with your DB credentials
 
-# 3. Run migrations
-php artisan migrate
+# Quick start uses SQLite (no external services needed):
+#   DB_CONNECTION=sqlite
+#   DB_DATABASE=database/database.sqlite   (touch the file first)
+#   SESSION_DRIVER=file
+#   CACHE_STORE=file
+#   QUEUE_CONNECTION=sync
+#   TELESCOPE_ENABLED=false   (optional; run "php artisan telescope:install" if enabled)
+touch database/database.sqlite
 
-# 4. Seed test tenants (V3 + V4)
-php artisan db:seed --class=Database\\Seeders\\DatabaseSeeder
+# 3. Migrate + seed (central + tenant seeders run together)
+php artisan migrate --force
+php artisan db:seed --force
 
-# 5. Start Reverb WebSocket server (for collab editing)
-php artisan reverb:start --debug
+# 4. Start the dev server
+php artisan serve          # http://localhost:8000
+```
 
-# 6. Start the dev server
-php artisan serve
+### Local multi-domain testing
+
+The seeders create 5 demo tenants. Because `php artisan serve` is a single host,
+test tenant domains by sending a `Host` header (or map domains in `/etc/hosts`):
+
+```bash
+curl -H "Host: advmedi.test"      http://localhost:8000/   # AdvMedi (multi-domain)
+curl -H "Host: shop.advmedi.test" http://localhost:8000/   # wildcard subdomain → products
+curl -H "Host: blog.advmedi.test" http://localhost:8000/   # wildcard subdomain → blog
+curl -H "Host: bitdreamit.test"   http://localhost:8000/   # BitDreamIT
+curl -H "Host: shopland.test"     http://localhost:8000/   # Shopland
+```
+
+Production domains (e.g. `advmedi.test`) map to tenants through the `domains`
+table; wildcard domains (`*.advmedi.test`) resolve the parent tenant and route
+subdomains to `default_collection_handle`.
+
+### Test credentials (seeded)
+
+| Role | Email | Password | Where |
+|---|---|---|---|
+| Platform super admin | `admin@platform.test` | `password` | `/platform/dashboard` |
+| AdvMedi owner | `admin@advmedi.test` | `password` | `/admin` (or any tenant domain) |
+| BitDreamIT owner | `admin@bitdreamit.test` | `password` | `/admin` |
+| Shopland owner | `admin@shopland.test` | `password` | `/admin` |
+
+### Verification
+
+```bash
+php artisan test            # 33 Pest tests — tenancy, isolation, workflow engine, RAG
+php artisan route:list      # ~250 routes
+```
+
+Every admin page works as BOTH a server-rendered Blade page (browser) and a
+JSON API (`Accept: application/json`). Public content API:
+
+```bash
+curl -H "Host: advmedi.test" -H "Accept: application/json" \
+  http://localhost:8000/api/v1/collections/services/entries
 ```
 
 ## Project Structure

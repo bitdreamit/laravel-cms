@@ -10,46 +10,87 @@ use Illuminate\Support\Str;
 
 class NavigationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $navigations = Navigation::where('tenant_id', tenant('id'))->with('items')->paginate(20);
-        return response()->json($navigations);
+
+        return $this->respond($request, 'admin.navigations.index', [
+            'navigations' => $navigations,
+            'page-title' => 'Navigation',
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        return response()->view('admin.navigations.form', [
+            'navigation' => null,
+            'page-title' => 'Create Navigation',
+        ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'name' => 'required|string|max:200',
-            'handle' => 'required|string|max:100',
+            'handle' => ['required', 'string', 'max:100',
+                \Illuminate\Validation\Rule::unique('navigations', 'handle')
+                    ->where(fn ($q) => $q->where('tenant_id', tenant('id'))),
+            ],
             'max_depth' => 'integer|min:1|max:10',
         ]);
 
         $nav = Navigation::create(array_merge($data, [
-            'id' => Str::uuid(),
             'tenant_id' => tenant('id'),
         ]));
 
-        return response()->json($nav, 201);
+        return $this->redirectOrJson(
+            $request,
+            'admin.navigations.index',
+            ['data' => $nav],
+            "Navigation \"{$nav->name}\" created."
+        );
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $nav = Navigation::where('tenant_id', tenant('id'))->with('items')->findOrFail($id);
-        return response()->json($nav);
+
+        return $this->respond($request, 'admin.navigations.show', [
+            'navigation' => $nav,
+            'page-title' => $nav->name,
+        ]);
+    }
+
+    public function edit(Request $request, string $id)
+    {
+        return $this->show($request, $id);
     }
 
     public function update(Request $request, string $id)
     {
         $nav = Navigation::where('tenant_id', tenant('id'))->findOrFail($id);
         $nav->update($request->only(['name', 'max_depth']));
-        return response()->json($nav);
+
+        return $this->afterMutation(
+            $request,
+            'admin.navigations.index',
+            ['data' => $nav],
+            "Navigation \"{$nav->name}\" updated."
+        );
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $nav = Navigation::where('tenant_id', tenant('id'))->findOrFail($id);
+        $name = $nav->name;
         $nav->delete();
-        return response()->noContent();
+
+        return $this->afterMutation(
+            $request,
+            'admin.navigations.index',
+            ['deleted' => true],
+            "Navigation \"{$name}\" deleted."
+        );
     }
 
     public function storeItem(Request $request, string $id)
@@ -66,33 +107,43 @@ class NavigationController extends Controller
         ]);
 
         $item = NavigationItem::create([
-            'id' => Str::uuid(),
             'tenant_id' => tenant('id'),
             'navigation_id' => $nav->id,
         ] + $data);
 
-        return response()->json($item, 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($item, 201);
+        }
+
+        return redirect()->route('admin.navigations.show', $id)->with('success', "Item \"{$item->title}\" added.");
     }
 
     public function updateItem(Request $request, string $id, string $itemId)
     {
         $item = NavigationItem::where('tenant_id', tenant('id'))
             ->where('navigation_id', $id)
-            ->where('id', $itemId)
-            ->firstOrFail();
+            ->findOrFail($itemId);
+        $item->update($request->only(['title', 'url', 'entry_id', 'parent_id', 'target', 'sort_order']));
 
-        $item->update($request->all());
-        return response()->json($item);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($item);
+        }
+
+        return redirect()->route('admin.navigations.show', $id)->with('success', "Item \"{$item->title}\" updated.");
     }
 
-    public function destroyItem(string $id, string $itemId)
+    public function destroyItem(Request $request, string $id, string $itemId)
     {
         $item = NavigationItem::where('tenant_id', tenant('id'))
             ->where('navigation_id', $id)
-            ->where('id', $itemId)
-            ->firstOrFail();
-
+            ->findOrFail($itemId);
+        $title = $item->title;
         $item->delete();
-        return response()->noContent();
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('admin.navigations.show', $id)->with('success', "Item \"{$title}\" removed.");
     }
 }

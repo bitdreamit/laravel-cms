@@ -9,17 +9,36 @@ use Illuminate\Support\Str;
 
 class PersonalizationRuleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $rules = PersonalizationRule::where('tenant_id', tenant('id'))
             ->with('segment')
             ->orderBy('priority')
             ->paginate(20);
-        return response()->json($rules);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($rules);
+        }
+
+        return response()->view('admin.personalization-rules.index', [
+            'rules' => $rules,
+            'page-title' => 'Personalization Rules',
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        return response()->view('admin.personalization-rules.form', [
+            'rule' => null,
+            'segments' => \App\Models\Tenant\Segment::where('tenant_id', tenant('id'))->orderBy('name')->get(),
+            'page-title' => 'Create Rule',
+        ]);
     }
 
     public function store(Request $request)
     {
+        decode_request_json($request, ['target_config']);
+
         $data = $request->validate([
             'name' => 'required|string|max:200',
             'handle' => 'required|string|max:100',
@@ -37,7 +56,11 @@ class PersonalizationRuleController extends Controller
             'tenant_id' => tenant('id'),
         ]));
 
-        return response()->json($rule, 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($rule, 201);
+        }
+
+        return redirect()->route('admin.personalization-rules.index')->with('success', 'Created successfully.');
     }
 
     public function show(string $id)
@@ -50,13 +73,21 @@ class PersonalizationRuleController extends Controller
     {
         $rule = PersonalizationRule::where('tenant_id', tenant('id'))->findOrFail($id);
         $rule->update($request->only(['name', 'segment_id', 'target_type', 'target_config', 'priority', 'is_active', 'start_at', 'end_at']));
-        return response()->json($rule);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($rule);
+        }
+
+        return redirect()->route('admin.personalization-rules.index')->with('success', 'Updated successfully.');
     }
 
     public function destroy(string $id)
     {
         $rule = PersonalizationRule::where('tenant_id', tenant('id'))->findOrFail($id);
         $rule->delete();
-        return response()->noContent();
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('admin.personalization-rules.index')->with('success', 'Deleted successfully.');
     }
 }

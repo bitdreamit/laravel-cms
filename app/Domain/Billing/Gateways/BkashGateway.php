@@ -14,10 +14,10 @@ class BkashGateway implements GatewayInterface
 
     public function __construct()
     {
-        $this->appId = config('billing.gateways.bkash.app_id', env('BKASH_APP_ID'));
-        $this->appSecret = config('billing.gateways.bkash.app_secret', env('BKASH_APP_SECRET'));
-        $this->username = config('billing.gateways.bkash.username', env('BKASH_USERNAME'));
-        $this->password = config('billing.gateways.bkash.password', env('BKASH_PASSWORD'));
+        $this->appId = (string) (config('billing.gateways.bkash.app_id') ?? env('BKASH_APP_ID') ?? '');
+        $this->appSecret = (string) (config('billing.gateways.bkash.app_secret') ?? env('BKASH_APP_SECRET') ?? '');
+        $this->username = (string) (config('billing.gateways.bkash.username') ?? env('BKASH_USERNAME') ?? '');
+        $this->password = (string) (config('billing.gateways.bkash.password') ?? env('BKASH_PASSWORD') ?? '');
         $this->apiBase = config('billing.gateways.bkash.sandbox', true)
             ? 'https://tokenized.sandbox.bka.sh/v1.2.0-beta'
             : 'https://tokenized.pay.bka.sh/v1.2.0-beta';

@@ -12,7 +12,10 @@ class StoreCollectionRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:200',
-            'handle' => 'required|string|max:100',
+            'handle' => ['required', 'string', 'max:100',
+                \Illuminate\Validation\Rule::unique('collections', 'handle')
+                    ->where(fn ($q) => $q->where('tenant_id', tenant('id'))),
+            ],
             'description' => 'nullable|string',
             'route_pattern' => 'nullable|string|max:255',
             'template' => 'nullable|string|max:100',

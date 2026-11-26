@@ -13,18 +13,35 @@ class ExperimentController extends Controller
 {
     public function __construct(protected ExperimentEngine $engine) {}
 
-    public function index()
+    public function index(Request $request)
     {
         $experiments = Experiment::where('tenant_id', tenant('id'))
             ->with(['variants', 'winningVariant'])
             ->withCount('assignments')
             ->paginate(20);
 
-        return response()->json($experiments);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($experiments);
+        }
+
+        return response()->view('admin.experiments.index', [
+            'experiments' => $experiments,
+            'page-title' => 'A/B Experiments',
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        return response()->view('admin.experiments.form', [
+            'experiment' => null,
+            'page-title' => 'Create Experiment',
+        ]);
     }
 
     public function store(Request $request)
     {
+        decode_request_json($request, ['variants', 'goal_config']);
+
         $request->validate([
             'name' => 'required|string|max:200',
             'handle' => 'required|string|max:100',
@@ -68,10 +85,14 @@ class ExperimentController extends Controller
             ExperimentVariant::create($variantData);
         }
 
-        return response()->json($experiment->load('variants'), 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($experiment->load('variants'), 201);
+        }
+
+        return redirect()->route('admin.experiments.index')->with('success', "Experiment \"{$experiment->name}\" created.");
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $experiment = Experiment::where('tenant_id', tenant('id'))
             ->with(['variants.assignments', 'winningVariant'])
@@ -79,9 +100,17 @@ class ExperimentController extends Controller
 
         $stats = $this->engine->calculateStatistics($experiment);
 
-        return response()->json([
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json([
+                'experiment' => $experiment,
+                'statistics' => $stats,
+            ]);
+        }
+
+        return response()->view('admin.experiments.show', [
             'experiment' => $experiment,
-            'statistics' => $stats,
+            'stats' => $stats,
+            'page-title' => "Experiment: {$experiment->name}",
         ]);
     }
 
@@ -95,17 +124,26 @@ class ExperimentController extends Controller
             'min_sample_size', 'confidence_threshold',
         ]));
 
-        return response()->json($experiment);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($experiment);
+        }
+
+        return redirect()->route('admin.experiments.index')->with('success', 'Updated successfully.');
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $experiment = Experiment::where('tenant_id', tenant('id'))->findOrFail($id);
         $experiment->delete();
-        return response()->noContent();
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('admin.experiments.index')->with('success', 'Deleted successfully.');
     }
 
-    public function promoteWinner(string $id)
+    public function promoteWinner(Request $request, string $id)
     {
         $experiment = Experiment::where('tenant_id', tenant('id'))->findOrFail($id);
         $stats = $this->engine->calculateStatistics($experiment);
@@ -138,9 +176,13 @@ class ExperimentController extends Controller
             }
         }
 
-        return response()->json([
-            'message' => 'Winner promoted.',
-            'winning_variant' => $winner,
-        ]);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json([
+                'message' => 'Winner promoted.',
+                'winning_variant' => $winner,
+            ]);
+        }
+
+        return redirect()->route('admin.experiments.index')->with('success', 'Winner variant promoted.');
     }
 }

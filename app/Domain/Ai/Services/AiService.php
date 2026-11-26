@@ -21,7 +21,38 @@ class AiService
         $temperature = $options['temperature'] ?? 0.7;
 
         try {
-            $response = Http::withToken($config['api_key'])
+            if ($provider === 'anthropic') {
+                // Anthropic Messages API (different request/response shape)
+                $response = Http::withHeaders([
+                        'x-api-key' => $config['api_key'],
+                        'anthropic-version' => '2023-06-01',
+                    ])
+                    ->timeout(120)
+                    ->post("{$config['base_url']}/v1/messages", [
+                        'model' => $model,
+                        'system' => $options['system_prompt'] ?? 'You are a helpful assistant.',
+                        'messages' => [
+                            ['role' => 'user', 'content' => $prompt],
+                        ],
+                        'max_tokens' => $maxTokens,
+                        'temperature' => $temperature,
+                    ]);
+
+                if ($response->successful()) {
+                    return [
+                        'success' => true,
+                        'content' => $response->json('content.0.text', ''),
+                        'model' => $model,
+                        'prompt_tokens' => $response->json('usage.input_tokens', 0),
+                        'completion_tokens' => $response->json('usage.output_tokens', 0),
+                    ];
+                }
+
+                return ['success' => false, 'error' => $response->body(), 'content' => ''];
+            }
+
+            // OpenAI-compatible API (openai, ollama, any /v1/chat/completions gateway)
+            $response = Http::withToken($config['api_key'] ?? '')
                 ->timeout(120)
                 ->post("{$config['base_url']}/chat/completions", [
                     'model' => $model,

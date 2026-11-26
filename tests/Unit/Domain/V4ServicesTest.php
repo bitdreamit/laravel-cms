@@ -43,15 +43,21 @@ it('computes cosine similarity correctly', function () {
 it('evaluates simple twig condition', function () {
     $evaluator = app(ConditionEvaluator::class);
 
-    $instance = new \App\Models\Tenant\WorkflowInstance([
+    // A real entry in the test database (sqlite in-memory) replaces a
+    // static mock — Entry::find() is used inside the evaluator.
+    $entry = \App\Models\Tenant\Entry::factory()->create([
+        'data' => ['estimated_value' => 15000],
+        'status' => 'published',
+    ]);
+
+    $instance = \App\Models\Tenant\WorkflowInstance::factory()->create([
+        'entry_id' => $entry->id,
         'context' => ['value' => 15000],
     ]);
 
-    // We need to mock the entry lookup
-    \App\Models\Tenant\Entry::shouldReceive('find')->andReturn(new \App\Models\Tenant\Entry([
-        'data' => ['estimated_value' => 15000],
-    ]));
-
     $result = $evaluator->evaluate('entry.data.estimated_value > 10000', $instance);
     expect($result)->toBeTrue();
+
+    $result2 = $evaluator->evaluate('entry.data.estimated_value < 10000', $instance);
+    expect($result2)->toBeFalse();
 });

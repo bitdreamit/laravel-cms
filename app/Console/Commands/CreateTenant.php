@@ -30,7 +30,7 @@ class CreateTenant extends Command
             'slug' => $slug,
             'plan_id' => $plan?->id,
             'status' => 'active',
-            'data' => ['features' => $features],
+            'features' => $features,
         ]);
 
         if ($domain) {

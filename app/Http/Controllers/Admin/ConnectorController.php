@@ -62,7 +62,11 @@ class ConnectorController extends Controller
         $connector = RegisteredConnector::where('tenant_id', tenant('id'))->findOrFail($id);
         $connector->update($request->only(['name', 'base_url', 'subscribed_events', 'syncable_collections', 'webhook_url', 'is_active']));
 
-        return response()->json($connector);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($connector);
+        }
+
+        return redirect()->route('admin.connectors.index')->with('success', 'Updated successfully.');
     }
 
     public function revoke(string $id)

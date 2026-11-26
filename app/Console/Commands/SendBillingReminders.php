@@ -61,7 +61,7 @@ class SendBillingReminders extends Command
     protected function sendReminder(Invoice $invoice, string $type): void
     {
         $tenant = $invoice->tenant;
-        $email = data_get($tenant->data, 'billing_email', "admin@{$tenant->slug}.test");
+        $email = $tenant->billing_email ?? data_get($tenant->data, 'billing_email', "admin@{$tenant->slug}.test");
 
         \Illuminate\Support\Facades\Mail::to($email)->send(
             new \App\Mail\BillingReminderMail($invoice, $type)

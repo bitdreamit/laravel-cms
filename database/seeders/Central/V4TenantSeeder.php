@@ -21,181 +21,118 @@ class V4TenantSeeder extends Seeder
         // V3 Test Tenants (AdvMedi, BitDreamIT)
         // ============================================
 
-        $advmedi = Tenant::create([
-            'id' => Str::uuid(),
-            'name' => 'AdvMedi',
-            'slug' => 'advmedi',
+        $advmedi = Tenant::updateOrCreate(['slug' => 'advmedi'], ['name' => 'AdvMedi',
             'plan_id' => $proPlan?->id,
             'status' => 'active',
-            'data' => ['features' => ['multi_domain', 'workflow_engine', 'ai_rag', 'personalization']],
-        ]);
+            'features' => ['multi_domain', 'workflow_engine', 'ai_rag', 'personalization'],]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $advmedi->id,
-            'domain' => 'advmedi.test',
+        Domain::updateOrCreate(['domain' => 'advmedi.test'], ['tenant_id' => $advmedi->id,
             'is_primary' => true,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
-            'status' => 'active',
-        ]);
+            'status' => 'active',]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $advmedi->id,
-            'domain' => 'shop.advmedi.test',
+        Domain::updateOrCreate(['domain' => 'shop.advmedi.test'], ['tenant_id' => $advmedi->id,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
             'status' => 'active',
-            'default_collection_handle' => 'products',
-        ]);
+            'default_collection_handle' => 'products',]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $advmedi->id,
-            'domain' => 'blog.advmedi.test',
+        Domain::updateOrCreate(['domain' => 'blog.advmedi.test'], ['tenant_id' => $advmedi->id,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
             'status' => 'active',
-            'default_collection_handle' => 'blog',
-        ]);
+            'default_collection_handle' => 'blog',]);
 
-        $bitdream = Tenant::create([
-            'id' => Str::uuid(),
-            'name' => 'BitDreamIT',
-            'slug' => 'bitdreamit',
+        $bitdream = Tenant::updateOrCreate(['slug' => 'bitdreamit'], ['name' => 'BitDreamIT',
             'plan_id' => $proPlan?->id,
             'status' => 'active',
-            'data' => ['features' => ['multi_domain']],
-        ]);
+            'features' => ['multi_domain'],]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $bitdream->id,
-            'domain' => 'bitdreamit.test',
+        Domain::updateOrCreate(['domain' => 'bitdreamit.test'], ['tenant_id' => $bitdream->id,
             'is_primary' => true,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
-            'status' => 'active',
-        ]);
+            'status' => 'active',]);
 
         // ============================================
         // V4 Test Tenant: Shopland (Connector demo)
         // ============================================
 
-        $shopland = Tenant::create([
-            'id' => Str::uuid(),
-            'name' => 'Shopland',
-            'slug' => 'shopland',
+        $shopland = Tenant::updateOrCreate(['slug' => 'shopland'], ['name' => 'Shopland',
             'plan_id' => $proPlan?->id,
             'status' => 'active',
-            'data' => ['features' => ['connector', 'multi_domain']],
-        ]);
+            'features' => ['connector', 'multi_domain'],]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $shopland->id,
-            'domain' => 'shopland.test',
+        Domain::updateOrCreate(['domain' => 'shopland.test'], ['tenant_id' => $shopland->id,
             'is_primary' => true,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
-            'status' => 'active',
-        ]);
+            'status' => 'active',]);
 
         // ============================================
         // V4 Test Tenant: EnterpriseCorp (SAML + SCIM + Audit)
         // ============================================
 
-        $enterprise = Tenant::create([
-            'id' => Str::uuid(),
-            'name' => 'EnterpriseCorp',
-            'slug' => 'enterprisecorp',
+        $enterprise = Tenant::updateOrCreate(['slug' => 'enterprisecorp'], ['name' => 'EnterpriseCorp',
             'plan_id' => $enterprisePlan?->id,
             'status' => 'active',
-            'data' => ['features' => ['saml_sso', 'scim_provisioning', 'audit_streaming', 'workflow_engine']],
-        ]);
+            'features' => ['saml_sso', 'scim_provisioning', 'audit_streaming', 'workflow_engine'],]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $enterprise->id,
-            'domain' => 'enterprise.test',
+        Domain::updateOrCreate(['domain' => 'enterprise.test'], ['tenant_id' => $enterprise->id,
             'is_primary' => true,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
-            'status' => 'active',
-        ]);
+            'status' => 'active',]);
 
         // ============================================
         // V4 Test Tenant: Multilingual Co. (Wildcard + Per-Domain Locale)
         // ============================================
 
-        $multilingual = Tenant::create([
-            'id' => Str::uuid(),
-            'name' => 'Multilingual Co.',
-            'slug' => 'multilingual',
+        $multilingual = Tenant::updateOrCreate(['slug' => 'multilingual'], ['name' => 'Multilingual Co.',
             'plan_id' => $enterprisePlan?->id,
             'status' => 'active',
-            'data' => ['features' => ['multi_domain', 'ai_rag', 'personalization']],
-        ]);
+            'features' => ['multi_domain', 'ai_rag', 'personalization'],]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $multilingual->id,
-            'domain' => 'multilingual.fr',
+        Domain::updateOrCreate(['domain' => 'multilingual.fr'], ['tenant_id' => $multilingual->id,
             'is_primary' => true,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
-            'status' => 'active',
-        ]);
+            'status' => 'active',]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $multilingual->id,
-            'domain' => 'multilingual.de',
+        Domain::updateOrCreate(['domain' => 'multilingual.de'], ['tenant_id' => $multilingual->id,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
-            'status' => 'active',
-        ]);
+            'status' => 'active',]);
 
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $multilingual->id,
-            'domain' => 'multilingual.bn',
+        Domain::updateOrCreate(['domain' => 'multilingual.bn'], ['tenant_id' => $multilingual->id,
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
-            'status' => 'active',
-        ]);
+            'status' => 'active',]);
 
         // Wildcard domain
-        Domain::create([
-            'id' => Str::uuid(),
-            'tenant_id' => $multilingual->id,
-            'domain' => '*.multilingual.test',
+        Domain::updateOrCreate(['domain' => '*.multilingual.test'], ['tenant_id' => $multilingual->id,
             'is_wildcard' => true,
             'wildcard_parent' => 'multilingual.test',
             'ssl_status' => 'active',
             'dns_verification_status' => 'verified',
             'dns_verified_at' => now(),
-            'status' => 'active',
-        ]);
+            'status' => 'active',]);
 
         // ============================================
         // Foundation Theme (default for all tenants)
         // ============================================
 
-        $foundation = Theme::create([
-            'id' => Str::uuid(),
-            'name' => 'Foundation',
-            'slug' => 'foundation',
+        $foundation = Theme::updateOrCreate(['name' => 'Foundation'], ['slug' => 'foundation',
             'version' => '1.0.0',
             'description' => 'Clean, modern starter theme for CMS Platform V4',
             'author' => 'Platform Team',
@@ -213,8 +150,7 @@ class V4TenantSeeder extends Seeder
             ],
             'supported_features' => ['mega_menu', 'hero_slider', 'blog', 'contact_form'],
             'tags' => ['corporate', 'minimal', 'responsive'],
-            'installed_count' => 5,
-        ]);
+            'installed_count' => 5,]);
 
         // Assign foundation theme to all tenants
         Tenant::query()->update(['current_theme_id' => $foundation->id]);
@@ -223,34 +159,23 @@ class V4TenantSeeder extends Seeder
         // Platform Super Admin User
         // ============================================
 
-        User::create([
-            'id' => Str::uuid(),
-            'name' => 'Platform Admin',
-            'email' => 'admin@platform.test',
+        User::updateOrCreate(['email' => 'admin@platform.test'], ['name' => 'Platform Admin',
             'password' => bcrypt('password'),
             'email_verified_at' => now(),
             'is_platform_super_admin' => true,
-            'is_active' => true,
-        ]);
+            'is_active' => true,]);
 
         // Tenant admin users
         foreach ([$advmedi, $bitdream, $shopland, $enterprise, $multilingual] as $tenant) {
-            $user = User::create([
-                'id' => Str::uuid(),
-                'name' => $tenant->name . ' Admin',
-                'email' => 'admin@' . $tenant->slug . '.test',
+            $user = User::updateOrCreate(['email' => 'admin@' . $tenant->slug . '.test'], ['name' => $tenant->name . ' Admin',
                 'password' => bcrypt('password'),
                 'email_verified_at' => now(),
-                'is_active' => true,
-            ]);
+                'is_active' => true,]);
 
-            \DB::table('tenant_users')->insert([
-                'id' => Str::uuid(),
-                'tenant_id' => $tenant->id,
-                'user_id' => $user->id,
-                'role' => 'owner',
-                'joined_at' => now(),
-            ]);
+            \DB::table('tenant_users')->updateOrInsert(
+                ['tenant_id' => $tenant->id, 'user_id' => $user->id],
+                ['id' => (string) Str::uuid(), 'role' => 'owner', 'joined_at' => now()]
+            );
         }
     }
 }

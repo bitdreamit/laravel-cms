@@ -13,14 +13,14 @@ class WhiteLabelService
         if (! $tenant) return $this->getDefaultBranding();
 
         return Cache::remember("whitelabel:{$tenant->id}", 3600, function () use ($tenant) {
-            $branding = data_get($tenant->data, 'branding', []);
+            $branding = $tenant->branding ?? data_get($tenant->data, 'branding', []);
             return array_merge($this->getDefaultBranding(), $branding);
         });
     }
 
     public function updateBranding(Tenant $tenant, array $branding): void
     {
-        $data = $tenant->data ?? [];
+        $data = $tenant->branding ?? [];
         $data['branding'] = $branding;
         $tenant->update(['data' => $data]);
 
@@ -67,7 +67,7 @@ class WhiteLabelService
 
         if (! $this->tenantCanWhiteLabel($tenant)) return null;
 
-        return data_get($tenant->data, 'branding.custom_css');
+        return data_get($tenant->branding, 'custom_css') ?? data_get($tenant->data, 'branding.custom_css');
     }
 
     public function getCustomJs(?Tenant $tenant = null): ?string
@@ -77,7 +77,7 @@ class WhiteLabelService
 
         if (! $this->tenantCanWhiteLabel($tenant)) return null;
 
-        return data_get($tenant->data, 'branding.custom_js');
+        return data_get($tenant->branding, 'custom_js') ?? data_get($tenant->data, 'branding.custom_js');
     }
 
     protected function getDefaultBranding(): array

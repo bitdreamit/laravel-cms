@@ -3,17 +3,29 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Tenant\Permission;
+use App\Models\Tenant\Role;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $roles = Role::where('team_id', tenant('id'))->with('permissions')->paginate(20);
-        return response()->json($roles);
+
+        return $this->respond($request, 'admin.roles.index', [
+            'roles' => $roles,
+            'page-title' => 'Roles & Permissions',
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        return response()->view('admin.roles.form', [
+            'role' => null,
+            'allPermissions' => Permission::where('team_id', tenant('id'))->orWhereNull('team_id')->get(),
+            'page-title' => 'Create Role',
+        ]);
     }
 
     public function store(Request $request)
@@ -25,7 +37,6 @@ class RoleController extends Controller
         ]);
 
         $role = Role::create([
-            'id' => Str::uuid(),
             'name' => $data['name'],
             'guard_name' => 'web',
             'team_id' => tenant('id'),
@@ -36,13 +47,28 @@ class RoleController extends Controller
             $role->syncPermissions($permissions);
         }
 
-        return response()->json($role->load('permissions'), 201);
+        return $this->redirectOrJson(
+            $request,
+            'admin.roles.index',
+            ['data' => $role->load('permissions')],
+            "Role \"{$role->name}\" created."
+        );
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $role = Role::where('team_id', tenant('id'))->where('id', $id)->with('permissions')->firstOrFail();
-        return response()->json($role);
+
+        return $this->respond($request, 'admin.roles.form', [
+            'role' => $role,
+            'allPermissions' => Permission::where('team_id', tenant('id'))->orWhereNull('team_id')->get(),
+            'page-title' => "Role: {$role->name}",
+        ]);
+    }
+
+    public function edit(Request $request, string $id)
+    {
+        return $this->show($request, $id);
     }
 
     public function update(Request $request, string $id)
@@ -61,19 +87,39 @@ class RoleController extends Controller
             $role->syncPermissions($permissions);
         }
 
-        return response()->json($role->load('permissions'));
+        return $this->afterMutation(
+            $request,
+            'admin.roles.index',
+            ['data' => $role->load('permissions')],
+            "Role \"{$role->name}\" updated."
+        );
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $role = Role::where('team_id', tenant('id'))->where('id', $id)->firstOrFail();
+        $name = $role->name;
         $role->delete();
-        return response()->noContent();
+
+        return $this->afterMutation(
+            $request,
+            'admin.roles.index',
+            ['deleted' => true],
+            "Role \"{$name}\" deleted."
+        );
     }
 
-    public function permissions()
+    public function permissions(Request $request)
     {
         $permissions = Permission::where('team_id', tenant('id'))->orWhereNull('team_id')->get();
-        return response()->json($permissions);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($permissions);
+        }
+
+        return response()->view('admin.roles.permissions', [
+            'permissions' => $permissions,
+            'page-title' => 'All Permissions',
+        ]);
     }
 }

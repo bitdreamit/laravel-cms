@@ -13,7 +13,7 @@ class SendInvoiceEmail
         $tenant = $invoice->tenant;
 
         // Send email notification
-        $adminEmail = data_get($tenant->data, 'billing_email', "admin@{$tenant->slug}.test");
+        $adminEmail = $tenant->billing_email ?? data_get($tenant->data, 'billing_email', "admin@{$tenant->slug}.test");
 
         Mail::to($adminEmail)->send(new \App\Mail\InvoicePaidMail($invoice, $event->payment));
     }

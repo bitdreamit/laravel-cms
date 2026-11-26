@@ -107,6 +107,41 @@ class TenantDatabaseSeeder extends Seeder
                 ]);
             }
 
+            // Create additional collections matching the tenant's domain
+            // default_collection_handle values (V4 subdomain-to-collection routing)
+            $extraHandles = match ($tenant->slug) {
+                'advmedi' => ['products', 'blog'],  // shop.advmedi.test, blog.advmedi.test
+                'bitdreamit' => ['news'],
+                default => [],
+            };
+
+            foreach ($extraHandles as $handle) {
+                $extraCollection = \App\Models\Tenant\Collection::create([
+                    'id' => \Illuminate\Support\Str::uuid(),
+                    'tenant_id' => tenant('id'),
+                    'name' => ucfirst($handle),
+                    'handle' => $handle,
+                    'route_pattern' => '/{slug}',
+                    'template' => 'default',
+                    'structure_mode' => 'flat',
+                    'default_status' => 'draft',
+                    'is_searchable' => true,
+                ]);
+
+                \App\Models\Tenant\Entry::create([
+                    'id' => \Illuminate\Support\Str::uuid(),
+                    'tenant_id' => tenant('id'),
+                    'collection_id' => $extraCollection->id,
+                    'title' => "Welcome to " . ucfirst($handle) . " — {$tenant->name}",
+                    'slug' => "welcome-" . $handle,
+                    'status' => 'published',
+                    'data' => [
+                        'body' => "Sample {$handle} entry for {$tenant->name} (subdomain routing demo).",
+                    ],
+                    'published_at' => now(),
+                ]);
+            }
+
             // End tenancy for this tenant before moving to the next
             $tenancy->end();
         }

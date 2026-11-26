@@ -11,10 +11,19 @@ use Illuminate\Support\Str;
 
 class BillingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $invoices = Invoice::with('tenant')->orderByDesc('issued_at')->paginate(20);
-        return response()->json($invoices);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($invoices);
+        }
+
+        return response()->view('platform.billing.index', [
+            'invoices' => $invoices,
+            'tenants' => Tenant::orderBy('name')->get(),
+            'page-title' => 'Platform Billing',
+        ]);
     }
 
     public function createInvoice(Request $request)

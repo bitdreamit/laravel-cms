@@ -20,6 +20,15 @@ return [
             'max_tokens' => (int) env('ANTHROPIC_MAX_TOKENS', 4096),
             'base_url' => env('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'),
         ],
+        'ollama' => [
+            // Ollama exposes an OpenAI-compatible API at /v1
+            'api_key' => env('OLLAMA_API_KEY', 'ollama'),
+            'model' => env('OLLAMA_MODEL', 'llama3.2'),
+            'embedding_model' => env('OLLAMA_EMBEDDING_MODEL', 'nomic-embed-text'),
+            'embedding_dimensions' => (int) env('OLLAMA_EMBEDDING_DIMS', 768),
+            'max_tokens' => (int) env('OLLAMA_MAX_TOKENS', 4096),
+            'base_url' => env('OLLAMA_BASE_URL', 'http://localhost:11434/v1'),
+        ],
         'local' => [
             'base_url' => env('LOCAL_AI_URL', 'http://localhost:11434'),
             'model' => env('LOCAL_AI_MODEL', 'llama3'),

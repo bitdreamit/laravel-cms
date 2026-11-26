@@ -2,6 +2,8 @@
 
 namespace App\Models\Central;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -9,7 +11,7 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
 class TenantUser extends Model
 {
-    use CentralConnection;
+    use CentralConnection, HasUuids;
 
     protected $table = 'tenant_users';
 

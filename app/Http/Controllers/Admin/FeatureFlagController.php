@@ -22,10 +22,10 @@ class FeatureFlagController extends Controller
         'form_analytics' => 'Form Analytics & Lead Scoring',
     ];
 
-    public function index()
+    public function index(Request $request)
     {
         $tenant = tenant();
-        $enabledFeatures = data_get($tenant->data, 'features', []);
+        $enabledFeatures = $tenant->features ?? data_get($tenant->data, 'features', []);
 
         $features = collect($this->v4Features)->map(function ($label, $key) use ($enabledFeatures) {
             return [
@@ -35,7 +35,14 @@ class FeatureFlagController extends Controller
             ];
         })->values();
 
-        return response()->json($features);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($features);
+        }
+
+        return response()->view('admin.feature-flags.index', [
+            'features' => $features,
+            'page-title' => 'Feature Flags',
+        ]);
     }
 
     public function update(Request $request)
@@ -48,9 +55,9 @@ class FeatureFlagController extends Controller
         $features = array_values(array_intersect($features, $validKeys));
 
         $tenant = tenant();
-        $data = $tenant->data ?? [];
+        $data = $tenant->features ?? [];
         $data['features'] = $features;
-        $tenant->data = $data;
+        $tenant->features = $data;
         $tenant->save();
 
         // Clear feature cache

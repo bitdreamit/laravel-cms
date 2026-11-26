@@ -34,7 +34,11 @@ class SamlIdpController extends Controller
             'tenant_id' => tenant('id'),
         ]));
 
-        return response()->json($idp, 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($idp, 201);
+        }
+
+        return redirect()->route('admin.saml-idps.index')->with('success', 'Created successfully.');
     }
 
     public function show(string $id)
@@ -50,14 +54,22 @@ class SamlIdpController extends Controller
             'name', 'entity_id', 'metadata_xml', 'sso_url', 'slo_url',
             'x509_certificate', 'attribute_mapping', 'role_mapping', 'is_active',
         ]));
-        return response()->json($idp);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($idp);
+        }
+
+        return redirect()->route('admin.saml-idps.index')->with('success', 'Updated successfully.');
     }
 
     public function destroy(string $id)
     {
         $idp = SamlIdentityProvider::where('tenant_id', tenant('id'))->findOrFail($id);
         $idp->delete();
-        return response()->noContent();
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('admin.saml-idps.index')->with('success', 'Deleted successfully.');
     }
 
     public function testLogin(string $id)

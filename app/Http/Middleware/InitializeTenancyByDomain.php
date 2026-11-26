@@ -38,7 +38,9 @@ class InitializeTenancyByDomain
         if ($domain) {
             $tenant = $domain->tenant;
 
-            if (! $tenant || $tenant->status !== 'active') {
+            // Trial and active tenants both serve their site; suspended /
+            // cancelled tenants are blocked.
+            if (! $tenant || ! in_array($tenant->status, ['active', 'trial'], true)) {
                 abort(404, 'Tenant not found or inactive.');
             }
 

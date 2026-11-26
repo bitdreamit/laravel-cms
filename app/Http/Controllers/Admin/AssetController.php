@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Tenant\Asset;
 use App\Models\Tenant\AssetContainer;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class AssetController extends Controller
 {
@@ -26,7 +25,20 @@ class AssetController extends Controller
         }
 
         $assets = $query->orderByDesc('created_at')->paginate(24);
-        return response()->json($assets);
+
+        return $this->respond($request, 'admin.assets.index', [
+            'assets' => $assets,
+            'containers' => AssetContainer::where('tenant_id', tenant('id'))->get(),
+            'page-title' => 'Assets',
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        return response()->view('admin.assets.upload', [
+            'containers' => AssetContainer::where('tenant_id', tenant('id'))->get(),
+            'page-title' => 'Upload Asset',
+        ]);
     }
 
     public function store(Request $request)
@@ -49,7 +61,6 @@ class AssetController extends Controller
         $path = $file->storeAs("assets/{$container->handle}{$folder}", $filename, $container->disk);
 
         $asset = Asset::create([
-            'id' => Str::uuid(),
             'tenant_id' => tenant('id'),
             'container_id' => $container->id,
             'folder' => $folder,
@@ -75,35 +86,67 @@ class AssetController extends Controller
             }
         }
 
-        return response()->json($asset, 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($asset, 201);
+        }
+
+        return redirect()->route('admin.assets.index')->with('success', "Asset \"{$filename}\" uploaded.");
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $asset = Asset::where('tenant_id', tenant('id'))->with('container')->findOrFail($id);
-        return response()->json($asset);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($asset);
+        }
+
+        return response()->view('admin.assets.show', [
+            'asset' => $asset,
+            'page-title' => $asset->filename,
+        ]);
+    }
+
+    public function edit(Request $request, string $id)
+    {
+        return $this->show($request, $id);
     }
 
     public function update(Request $request, string $id)
     {
         $asset = Asset::where('tenant_id', tenant('id'))->findOrFail($id);
         $asset->update($request->only(['alt_text', 'title', 'focal_point', 'folder']));
-        return response()->json($asset);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($asset);
+        }
+
+        return redirect()->route('admin.assets.index')->with('success', "Asset \"{$asset->filename}\" updated.");
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $asset = Asset::where('tenant_id', tenant('id'))->findOrFail($id);
         // Delete file from storage
         \Illuminate\Support\Facades\Storage::disk($asset->container->disk)->delete($asset->path);
+        $filename = $asset->filename;
         $asset->delete();
-        return response()->noContent();
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('admin.assets.index')->with('success', "Asset \"{$filename}\" deleted.");
     }
 
-    public function containers()
+    public function containers(Request $request)
     {
         $containers = AssetContainer::where('tenant_id', tenant('id'))->paginate(20);
-        return response()->json($containers);
+
+        return $this->respond($request, 'admin.asset-containers.index', [
+            'containers' => $containers,
+            'page-title' => 'Asset Containers',
+        ]);
     }
 
     public function storeContainer(Request $request)
@@ -117,10 +160,13 @@ class AssetController extends Controller
         ]);
 
         $container = AssetContainer::create(array_merge($data, [
-            'id' => Str::uuid(),
             'tenant_id' => tenant('id'),
         ]));
 
-        return response()->json($container, 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($container, 201);
+        }
+
+        return redirect()->route('admin.assets.index')->with('success', "Container \"{$container->name}\" created.");
     }
 }

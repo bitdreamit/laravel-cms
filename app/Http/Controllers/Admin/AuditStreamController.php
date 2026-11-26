@@ -30,7 +30,11 @@ class AuditStreamController extends Controller
             'tenant_id' => tenant('id'),
         ]));
 
-        return response()->json($stream, 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($stream, 201);
+        }
+
+        return redirect()->route('admin.audit-streams.index')->with('success', 'Created successfully.');
     }
 
     public function show(string $id)
@@ -41,16 +45,26 @@ class AuditStreamController extends Controller
 
     public function update(Request $request, string $id)
     {
+        decode_request_json($request, ['destination_config', 'event_filter']);
+
         $stream = AuditStream::where('tenant_id', tenant('id'))->findOrFail($id);
         $stream->update($request->only(['name', 'destination_config', 'event_filter', 'is_active']));
-        return response()->json($stream);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($stream);
+        }
+
+        return redirect()->route('admin.audit-streams.index')->with('success', 'Updated successfully.');
     }
 
     public function destroy(string $id)
     {
         $stream = AuditStream::where('tenant_id', tenant('id'))->findOrFail($id);
         $stream->delete();
-        return response()->noContent();
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('admin.audit-streams.index')->with('success', 'Deleted successfully.');
     }
 
     public function testConnection(string $id)

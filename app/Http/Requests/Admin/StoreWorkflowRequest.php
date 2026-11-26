@@ -11,6 +11,11 @@ class StoreWorkflowRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        decode_request_json($this, ['definition', 'trigger_collections']);
+    }
+
     public function rules(): array
     {
         return [

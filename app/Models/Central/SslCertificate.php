@@ -2,6 +2,9 @@
 
 namespace App\Models\Central;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +12,7 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
 class SslCertificate extends Model
 {
-    use CentralConnection;
+    use CentralConnection, HasUuids, HasFactory;
 
     protected $keyType = 'string';
     public $incrementing = false;
@@ -53,7 +56,8 @@ class SslCertificate extends Model
         if (! $this->expires_at || ! $this->auto_renew) {
             return false;
         }
-        return $this->expires_at->diffInDays(now()) <= (int) config('ssl.renewal_window_days', 30);
+        // Carbon 3 returns signed diffs (future dates are negative); use abs()
+        return abs($this->expires_at->diffInDays(now())) <= (int) config('ssl.renewal_window_days', 30);
     }
 
     public function isExpired(): bool

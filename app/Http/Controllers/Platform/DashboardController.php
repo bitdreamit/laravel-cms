@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Models\Central\BillingPlan;
+use App\Models\Central\Subscription;
+use App\Models\Central\Invoice;
 use App\Models\Central\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $stats = [
             'total_tenants' => Tenant::count(),
@@ -27,16 +31,27 @@ class DashboardController extends Controller
 
         $recentTenants = Tenant::orderByDesc('created_at')->take(5)->get();
         $upcomingRenewals = \DB::table('subscriptions')
-            ->where('status', 'active')
-            ->where('current_period_end', '<=', now()->addDays(7))
+            ->where('subscriptions.status', 'active')
+            ->where('subscriptions.current_period_end', '<=', now()->addDays(7))
             ->join('tenants', 'subscriptions.tenant_id', '=', 'tenants.id')
             ->select('tenants.name', 'subscriptions.current_period_end')
             ->get();
 
-        return response()->json([
+        $payload = [
             'stats' => $stats,
             'recent_tenants' => $recentTenants,
             'upcoming_renewals' => $upcomingRenewals,
+        ];
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($payload);
+        }
+
+        return response()->view('platform.dashboard', [
+            'stats' => $stats,
+            'recentTenants' => $recentTenants,
+            'upcomingRenewals' => $upcomingRenewals,
+            'page-title' => 'Platform Dashboard',
         ]);
     }
 }

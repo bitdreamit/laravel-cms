@@ -5,24 +5,32 @@ use App\Models\Central\Domain;
 use Stancl\Tenancy\Tenancy;
 
 beforeEach(function () {
-    $this->tenant = Tenant::factory()->create(['status' => 'active']);
+    // Tenancy may be left initialized by a previous test in the same process
+    if (tenancy()->initialized) {
+        tenancy()->end();
+    }
+
+    $this->tenant = Tenant::factory()->create([
+        'status' => 'active',
+        'features' => ['multi_domain'],
+    ]);
 });
 
 it('resolves exact domain to correct tenant', function () {
     $domain = Domain::factory()->create(['tenant_id' => $this->tenant->id, 'domain' => 'test.example.com']);
 
-    $request = request([], [], [], [], [], ['HTTP_HOST' => 'test.example.com']);
+    $request = \Illuminate\Http\Request::create('http://test.example.com/', 'GET', [], [], [], ['HTTP_HOST' => 'test.example.com']);
     $middleware = new \App\Http\Middleware\InitializeTenancyByDomain();
     $middleware->handle($request, fn() => response('ok'));
 
     expect(tenancy()->initialized)->toBeTrue();
-    expect(tenant('id'))->toBe($this->tenant->id);
+    expect((string) tenant('id'))->toEqual((string) $this->tenant->id);
 });
 
 it('resolves wildcard subdomain to correct tenant', function () {
     Domain::factory()->create(['tenant_id' => $this->tenant->id, 'domain' => '*.example.com', 'is_wildcard' => true, 'wildcard_parent' => 'example.com']);
 
-    $request = request([], [], [], [], [], ['HTTP_HOST' => 'shop.example.com']);
+    $request = \Illuminate\Http\Request::create('http://shop.example.com/', 'GET', [], [], [], ['HTTP_HOST' => 'shop.example.com']);
     $init = new \App\Http\Middleware\InitializeTenancyByDomain();
     $init->handle($request, fn() => response('ok'));
 
@@ -30,7 +38,7 @@ it('resolves wildcard subdomain to correct tenant', function () {
     $wildcard->handle($request, fn() => response('ok'));
 
     expect(tenancy()->initialized)->toBeTrue();
-    expect(tenant('id'))->toBe($this->tenant->id);
+    expect((string) tenant('id'))->toEqual((string) $this->tenant->id);
     expect($request->attributes->get('wildcard_segment'))->toBe('shop');
 });
 
@@ -54,7 +62,11 @@ it('returns 503 for parked domains', function () {
     tenancy()->initialize($this->tenant);
     app()->instance('current.domain', $domain);
 
-    $request = request([], [], [], [], [], ['HTTP_HOST' => 'parked.test']);
+    $domain = \App\Models\Central\Domain::where('domain', 'parked.test')->first();
+    if (tenancy()->initialized) { tenancy()->end(); }
+    tenancy()->initialize($domain->tenant);
+    app()->instance('current.domain', $domain);
+    $request = \Illuminate\Http\Request::create('http://parked.test/', 'GET', [], [], [], ['HTTP_HOST' => 'parked.test']);
     $middleware = new \App\Http\Middleware\VerifyDomainActive();
     $response = $middleware->handle($request, fn() => response('ok'));
 
@@ -66,7 +78,11 @@ it('redirects for redirect_only domains', function () {
     tenancy()->initialize($this->tenant);
     app()->instance('current.domain', $domain);
 
-    $request = request([], [], [], [], [], ['HTTP_HOST' => 'redirect.test']);
+    $domain = \App\Models\Central\Domain::where('domain', 'redirect.test')->first();
+    if (tenancy()->initialized) { tenancy()->end(); }
+    tenancy()->initialize($domain->tenant);
+    app()->instance('current.domain', $domain);
+    $request = \Illuminate\Http\Request::create('http://redirect.test/', 'GET', [], [], [], ['HTTP_HOST' => 'redirect.test']);
     $middleware = new \App\Http\Middleware\VerifyDomainActive();
     $response = $middleware->handle($request, fn() => response('ok'));
 

@@ -70,11 +70,11 @@
     </table>
 </div>
 
-@if(!empty($features_enabled))
+@if(!empty($features))
 <div class="card">
     <h2>V4 Features Enabled</h2>
     <div style="margin-top:0.5em;">
-        @foreach($features_enabled as $feature)
+        @foreach($features as $feature)
             <span class="badge badge-info" style="margin-right:0.3em;">{{ $feature }}</span>
         @endforeach
     </div>

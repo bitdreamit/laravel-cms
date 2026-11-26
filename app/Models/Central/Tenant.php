@@ -2,6 +2,9 @@
 
 namespace App\Models\Central;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
 use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,7 +13,7 @@ use Stancl\Tenancy\Database\Concerns\HasDomains;
 
 class Tenant extends BaseTenant
 {
-    use CentralConnection, HasDomains;
+    use CentralConnection, HasDomains, HasUuids, HasFactory;
 
     protected $keyType = 'string';
     public $incrementing = false;

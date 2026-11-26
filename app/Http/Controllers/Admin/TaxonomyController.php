@@ -10,54 +10,105 @@ use Illuminate\Support\Str;
 
 class TaxonomyController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $taxonomies = Taxonomy::where('tenant_id', tenant('id'))->withCount('terms')->paginate(20);
-        return response()->json($taxonomies);
+
+        return $this->respond($request, 'admin.taxonomies.index', [
+            'taxonomies' => $taxonomies,
+            'page-title' => 'Taxonomies',
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        return response()->view('admin.taxonomies.form', [
+            'taxonomy' => null,
+            'page-title' => 'Create Taxonomy',
+        ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'name' => 'required|string|max:200',
-            'handle' => 'required|string|max:100',
+            'handle' => ['required', 'string', 'max:100',
+                \Illuminate\Validation\Rule::unique('taxonomies', 'handle')
+                    ->where(fn ($q) => $q->where('tenant_id', tenant('id')))
+                    ->ignore($request->route('taxonomy')),
+            ],
             'description' => 'nullable|string',
             'is_hierarchical' => 'boolean',
             'max_levels' => 'integer|min:1',
         ]);
 
         $taxonomy = Taxonomy::create(array_merge($data, [
-            'id' => Str::uuid(),
             'tenant_id' => tenant('id'),
         ]));
 
-        return response()->json($taxonomy, 201);
+        return $this->redirectOrJson(
+            $request,
+            'admin.taxonomies.index',
+            ['data' => $taxonomy],
+            "Taxonomy \"{$taxonomy->name}\" created."
+        );
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $taxonomy = Taxonomy::where('tenant_id', tenant('id'))->with('terms')->findOrFail($id);
-        return response()->json($taxonomy);
+
+        return $this->respond($request, 'admin.taxonomies.show', [
+            'taxonomy' => $taxonomy,
+            'page-title' => $taxonomy->name,
+        ]);
+    }
+
+    public function edit(Request $request, string $id)
+    {
+        $taxonomy = Taxonomy::where('tenant_id', tenant('id'))->findOrFail($id);
+
+        return response()->view('admin.taxonomies.form', [
+            'taxonomy' => $taxonomy,
+            'page-title' => "Edit: {$taxonomy->name}",
+        ]);
     }
 
     public function update(Request $request, string $id)
     {
         $taxonomy = Taxonomy::where('tenant_id', tenant('id'))->findOrFail($id);
         $taxonomy->update($request->only(['name', 'description', 'is_hierarchical', 'max_levels']));
-        return response()->json($taxonomy);
+
+        return $this->afterMutation(
+            $request,
+            'admin.taxonomies.index',
+            ['data' => $taxonomy],
+            "Taxonomy \"{$taxonomy->name}\" updated."
+        );
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $taxonomy = Taxonomy::where('tenant_id', tenant('id'))->findOrFail($id);
+        $name = $taxonomy->name;
         $taxonomy->delete();
-        return response()->noContent();
+
+        return $this->afterMutation(
+            $request,
+            'admin.taxonomies.index',
+            ['deleted' => true],
+            "Taxonomy \"{$name}\" deleted."
+        );
     }
 
-    public function terms(string $id)
+    public function terms(Request $request, string $id)
     {
         $taxonomy = Taxonomy::where('tenant_id', tenant('id'))->findOrFail($id);
-        return response()->json($taxonomy->terms);
+
+        return $this->respond($request, 'admin.taxonomies.terms', [
+            'taxonomy' => $taxonomy,
+            'page-title' => "Terms: {$taxonomy->name}",
+        ]);
     }
 
     public function storeTerm(Request $request, string $id)
@@ -76,11 +127,14 @@ class TaxonomyController extends Controller
         }
 
         $term = Term::create([
-            'id' => Str::uuid(),
             'tenant_id' => tenant('id'),
             'taxonomy_id' => $taxonomy->id,
         ] + $data);
 
-        return response()->json($term, 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($term, 201);
+        }
+
+        return redirect()->route('admin.taxonomies.show', $id)->with('success', "Term \"{$term->title}\" added.");
     }
 }

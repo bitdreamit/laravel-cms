@@ -12,7 +12,10 @@ class StoreBlueprintRequest extends FormRequest
     {
         return [
             'name' => 'required|string|max:200',
-            'handle' => 'required|string|max:100',
+            'handle' => ['required', 'string', 'max:100',
+                \Illuminate\Validation\Rule::unique('blueprints', 'handle')
+                    ->where(fn ($q) => $q->where('tenant_id', tenant('id'))),
+            ],
             'type' => 'in:collection,global,taxonomy,navigation,form,user,theme_setting',
             'icon' => 'nullable|string|max:50',
             'tabs' => 'nullable|array',

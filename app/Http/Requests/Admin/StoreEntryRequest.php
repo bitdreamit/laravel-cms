@@ -8,6 +8,12 @@ class StoreEntryRequest extends FormRequest
 {
     public function authorize(): bool { return true; }
 
+    protected function prepareForValidation(): void
+    {
+        // HTML forms submit the JSON content editor as a string; decode it.
+        decode_request_json($this, ['data']);
+    }
+
     public function rules(): array
     {
         return [

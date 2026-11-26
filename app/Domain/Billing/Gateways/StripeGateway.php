@@ -11,7 +11,9 @@ class StripeGateway implements GatewayInterface
 
     public function __construct()
     {
-        $this->apiKey = config('billing.gateways.stripe.secret', env('STRIPE_SECRET'));
+        $this->apiKey = (string) (config('billing.gateways.stripe.secret')
+            ?? env('STRIPE_SECRET')
+            ?? '');
     }
 
     public function charge(float $amount, string $currency, array $paymentData): array

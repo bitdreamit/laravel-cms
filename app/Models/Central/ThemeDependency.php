@@ -2,13 +2,15 @@
 
 namespace App\Models\Central;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Stancl\Tenancy\Database\Concerns\CentralConnection;
 
 class ThemeDependency extends Model
 {
-    use CentralConnection;
+    use CentralConnection, HasUuids;
 
     protected $table = 'theme_dependencies';
 

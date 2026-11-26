@@ -4,21 +4,38 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Central\Theme;
-use App\Models\Central\Tenant;
+use App\Models\Tenant\ThemeCustomization;
 use Illuminate\Http\Request;
 
 class ThemeController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $themes = Theme::orderBy('name')->paginate(20);
-        return response()->json($themes);
+        $themes = Theme::with('parent')->orderBy('name')->get();
+        $activeThemeId = tenant()?->current_theme_id;
+
+        $customizations = ThemeCustomization::where('tenant_id', tenant('id'))
+            ->pluck('settings', 'theme_id');
+
+        return $this->respond($request, 'admin.themes.index', [
+            'themes' => $themes,
+            'activeThemeId' => $activeThemeId,
+            'customizations' => $customizations,
+            'page-title' => 'Themes',
+        ]);
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $theme = Theme::with('parent')->findOrFail($id);
-        return response()->json($theme);
+        $customization = ThemeCustomization::where('tenant_id', tenant('id'))
+            ->where('theme_id', $id)->first();
+
+        return $this->respond($request, 'admin.themes.show', [
+            'theme' => $theme,
+            'customization' => $customization,
+            'page-title' => "Theme: {$theme->name}",
+        ]);
     }
 
     public function activate(Request $request, string $id)
@@ -27,10 +44,14 @@ class ThemeController extends Controller
         $tenant = tenant();
         $tenant->update(['current_theme_id' => $theme->id]);
 
-        return response()->json([
-            'message' => "Theme '{$theme->name}' activated.",
-            'theme_id' => $theme->id,
-        ]);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json([
+                'message' => "Theme '{$theme->name}' activated.",
+                'theme_id' => $theme->id,
+            ]);
+        }
+
+        return redirect()->route('admin.themes.index')->with('success', "Theme \"{$theme->name}\" activated.");
     }
 
     public function updateSettings(Request $request, string $id)
@@ -44,7 +65,7 @@ class ThemeController extends Controller
         ]);
 
         // Save theme customization for current tenant
-        \App\Models\Tenant\ThemeCustomization::updateOrCreate(
+        ThemeCustomization::updateOrCreate(
             [
                 'tenant_id' => tenant('id'),
                 'theme_id' => $theme->id,
@@ -56,6 +77,10 @@ class ThemeController extends Controller
             ]
         );
 
-        return response()->json(['message' => 'Theme settings updated.']);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json(['message' => 'Theme settings updated.']);
+        }
+
+        return redirect()->route('admin.themes.show', $id)->with('success', 'Theme settings updated.');
     }
 }

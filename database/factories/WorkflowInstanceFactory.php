@@ -16,7 +16,7 @@ class WorkflowInstanceFactory extends Factory
         return [
             'id' => Str::uuid(),
             'tenant_id' => Tenant::factory(),
-            'workflow_id' => Workflow::factory(),
+            'workflow_id' => \App\Models\Tenant\Workflow::factory(),
             'entry_id' => Str::uuid(),
             'current_node_id' => 'start',
             'status' => 'running',

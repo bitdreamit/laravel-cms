@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\Mail;
 
 class UtilityController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json([
+        $payload = [
             'server_info' => [
                 'php_version' => PHP_VERSION,
                 'laravel_version' => app()->version(),
@@ -31,14 +31,26 @@ class UtilityController extends Controller
                 'users' => \DB::table('tenant_users')->where('tenant_id', tenant('id'))->count(),
                 'storage_mb' => round(\DB::table('assets')->where('tenant_id', tenant('id'))->sum('size') / 1024 / 1024, 2),
             ],
+        ];
+
+        return $this->respond($request, 'admin.utilities.index', [
+            'serverInfo' => $payload['server_info'],
+            'tenantInfo' => $payload['tenant_info'],
+            'stats' => $payload['stats'],
+            'page-title' => 'Utilities',
         ]);
     }
 
-    public function clearCache()
+    public function clearCache(Request $request)
     {
         Cache::flush();
         Artisan::call('view:clear');
-        return response()->json(['message' => 'Cache cleared successfully.']);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json(['message' => 'Cache cleared successfully.']);
+        }
+
+        return redirect()->route('admin.utilities.index')->with('success', 'Cache cleared successfully.');
     }
 
     public function testEmail(Request $request)
@@ -49,18 +61,31 @@ class UtilityController extends Controller
             $message->to($request->input('email'))->subject('CMS V4 Test Email');
         });
 
-        return response()->json(['message' => 'Test email sent.']);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json(['message' => 'Test email sent.']);
+        }
+
+        return redirect()->route('admin.utilities.index')->with('success', 'Test email sent.');
     }
 
-    public function failedJobs()
+    public function failedJobs(Request $request)
     {
         $jobs = \DB::table('failed_jobs')->orderByDesc('failed_at')->paginate(20);
-        return response()->json($jobs);
+
+        return $this->respond($request, 'admin.utilities.failed-jobs', [
+            'jobs' => $jobs,
+            'page-title' => 'Failed Jobs',
+        ]);
     }
 
-    public function retryFailedJob(string $id)
+    public function retryFailedJob(Request $request, string $id)
     {
         Artisan::call('queue:retry', ['id' => $id]);
-        return response()->json(['message' => 'Job retried.']);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json(['message' => 'Job retried.']);
+        }
+
+        return redirect()->route('admin.utilities.failed-jobs')->with('success', 'Job retried.');
     }
 }

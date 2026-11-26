@@ -10,10 +10,7 @@ class BillingPlanSeeder extends Seeder
 {
     public function run(): void
     {
-        BillingPlan::create([
-            'id' => Str::uuid(),
-            'name' => 'Single Domain Standard',
-            'slug' => 'single-domain-standard',
+        BillingPlan::updateOrCreate(['slug' => 'single-domain-standard'], ['name' => 'Single Domain Standard',
             'description' => 'For small sites with one domain.',
             'price_monthly' => 29.00,
             'price_yearly' => 290.00,
@@ -29,13 +26,9 @@ class BillingPlanSeeder extends Seeder
             'billing_cycle' => 'monthly',
             'features' => [],
             'is_active' => true,
-            'sort_order' => 1,
-        ]);
+            'sort_order' => 1,]);
 
-        BillingPlan::create([
-            'id' => Str::uuid(),
-            'name' => 'Multi Domain Professional',
-            'slug' => 'multi-domain-pro',
+        BillingPlan::updateOrCreate(['slug' => 'multi-domain-pro'], ['name' => 'Multi Domain Professional',
             'description' => 'For agencies managing multiple domains per client.',
             'price_monthly' => 99.00,
             'price_yearly' => 990.00,
@@ -51,13 +44,9 @@ class BillingPlanSeeder extends Seeder
             'billing_cycle' => 'monthly',
             'features' => [],
             'is_active' => true,
-            'sort_order' => 2,
-        ]);
+            'sort_order' => 2,]);
 
-        BillingPlan::create([
-            'id' => Str::uuid(),
-            'name' => 'Multi Domain Enterprise',
-            'slug' => 'multi-domain-enterprise',
+        BillingPlan::updateOrCreate(['slug' => 'multi-domain-enterprise'], ['name' => 'Multi Domain Enterprise',
             'description' => 'Unlimited domains, white-label, SAML SSO, SCIM, audit streaming.',
             'price_monthly' => 299.00,
             'price_yearly' => 2990.00,
@@ -73,7 +62,6 @@ class BillingPlanSeeder extends Seeder
             'billing_cycle' => 'monthly',
             'features' => [],
             'is_active' => true,
-            'sort_order' => 3,
-        ]);
+            'sort_order' => 3,]);
     }
 }

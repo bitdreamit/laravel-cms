@@ -15,10 +15,12 @@ Route::post('/experiments/{id}/convert', [ExperimentApiController::class, 'conve
 // Form analytics event tracking (anonymous)
 Route::post('/forms/{formId}/analytics-event', [FormAnalyticsController::class, 'track']);
 
-// V3 Collections + Entries API ( Sanctum auth)
+// Public read-only content API — anonymous visitors see published entries only
+Route::get('/collections/{handle}/entries', [\App\Http\Controllers\Api\EntryController::class, 'index']);
+Route::get('/collections/{handle}/entries/{slug}', [\App\Http\Controllers\Api\EntryController::class, 'show']);
+
+// V3 Collections + Entries API (Sanctum auth) — writes + authenticated reads
 Route::middleware(['auth:sanctum'])->group(function () {
-    Route::get('/collections/{handle}/entries', [\App\Http\Controllers\Api\EntryController::class, 'index']);
-    Route::get('/collections/{handle}/entries/{slug}', [\App\Http\Controllers\Api\EntryController::class, 'show']);
     Route::post('/collections/{handle}/entries', [\App\Http\Controllers\Api\EntryController::class, 'store']);
     Route::put('/collections/{handle}/entries/{slug}', [\App\Http\Controllers\Api\EntryController::class, 'update']);
     Route::delete('/collections/{handle}/entries/{slug}', [\App\Http\Controllers\Api\EntryController::class, 'destroy']);

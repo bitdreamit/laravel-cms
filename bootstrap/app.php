@@ -19,11 +19,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/tenant-web.php'));
 
             // Admin routes — accessible on both central and tenant domains.
-            // Uses 'auth' middleware. Tenancy initializes automatically if
-            // the request comes from a tenant domain (via InitializeTenancyByDomain
-            // which is included in the 'tenant' group below, but we also add it
-            // here for admin routes so tenant context is available).
-            Route::middleware(['web', 'auth'])
+            // Tenancy initializes per-host: on a tenant domain all admin pages
+            // run inside that tenant's context; on central domains the pages
+            // that require a site context are guarded by 'tenant-context'.
+            Route::middleware(['web', 'auth',
+                \App\Http\Middleware\InitializeTenancyByDomain::class,
+                \App\Http\Middleware\ResolveWildcardDomain::class,
+            ])
                 ->prefix('admin')
                 ->group(base_path('routes/tenant-admin.php'));
 
@@ -78,6 +80,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'connector-auth' => \App\Http\Middleware\RequireConnectorAuth::class,
             'scim-auth' => \App\Http\Middleware\RequireScimToken::class,
             'saml' => \App\Http\Middleware\ResolveSamlTenant::class,
+            'tenant-context' => \App\Http\Middleware\RequireTenantContext::class,
             'elevated' => \App\Http\Middleware\RequireElevatedSession::class,
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,

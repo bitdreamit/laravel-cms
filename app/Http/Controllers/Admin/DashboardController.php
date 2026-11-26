@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-	public function index()
+	public function index(Request $request)
 	{
 		$tenant = tenant();
 		$tenantId = $tenant?->id;
@@ -47,18 +47,30 @@ class DashboardController extends Controller
 			: [];
 
 		// Safely extract feature flags without throwing non-object errors
-		$features = $tenant ? data_get($tenant->data, 'features', []) : [];
+		$features = $tenant ? ($tenant->features ?? data_get($tenant->data, 'features', [])) : [];
 
-		return response()->json([
+		if ($request->wantsJson() || $request->expectsJson()) {
+			return response()->json([
+				'stats' => $stats,
+				'recent_entries' => $recentEntries,
+				'recent_submissions' => $recentSubmissions,
+				'features_enabled' => $features,
+				'tenant' => [
+					'name' => $tenant?->name ?? 'N/A',
+					'plan' => $tenant?->plan?->name ?? 'N/A',
+					'status' => $tenant?->status ?? 'inactive',
+				],
+			]);
+		}
+
+		return response()->view('admin.dashboard', [
 			'stats' => $stats,
-			'recent_entries' => $recentEntries,
-			'recent_submissions' => $recentSubmissions,
-			'features_enabled' => $features,
-			'tenant' => [
-				'name' => $tenant?->name ?? 'N/A',
-				'plan' => $tenant?->plan?->name ?? 'N/A',
-				'status' => $tenant?->status ?? 'inactive',
-			],
+			'recentEntries' => $recentEntries,
+			'recentSubmissions' => $recentSubmissions,
+			'features' => $features,
+			'tenantName' => $tenant?->name ?? 'N/A',
+			'planName' => $tenant?->plan?->name ?? 'N/A',
+			'tenantStatus' => $tenant?->status ?? 'inactive',
 		]);
 	}
 }

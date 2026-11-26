@@ -42,6 +42,10 @@ class ScimTokenController extends Controller
     {
         $token = ScimToken::where('tenant_id', tenant('id'))->findOrFail($id);
         $token->delete();
-        return response()->noContent();
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('admin.scim-tokens.index')->with('success', 'Deleted successfully.');
     }
 }

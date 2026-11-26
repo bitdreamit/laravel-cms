@@ -10,13 +10,13 @@ use Illuminate\Http\Request;
 
 class BillingController extends Controller
 {
-    public function currentPlan()
+    public function currentPlan(Request $request)
     {
         $tenant = tenant();
         $plan = $tenant->plan;
         $subscription = Subscription::where('tenant_id', $tenant->id)->where('status', 'active')->first();
 
-        return response()->json([
+        $payload = [
             'plan' => $plan,
             'subscription' => $subscription,
             'usage' => [
@@ -27,19 +27,34 @@ class BillingController extends Controller
                 'themes_installed' => 1,
                 'max_themes' => $plan?->max_themes,
             ],
+        ];
+
+        return $this->respond($request, 'admin.billing.index', [
+            'plan' => $plan,
+            'subscription' => $subscription,
+            'usage' => $payload['usage'],
+            'page-title' => 'Billing',
         ]);
     }
 
-    public function invoices()
+    public function invoices(Request $request)
     {
         $invoices = Invoice::where('tenant_id', tenant('id'))->orderByDesc('issued_at')->paginate(20);
-        return response()->json($invoices);
+
+        return $this->respond($request, 'admin.billing.invoices', [
+            'invoices' => $invoices,
+            'page-title' => 'Invoices',
+        ]);
     }
 
-    public function showInvoice(string $id)
+    public function showInvoice(Request $request, string $id)
     {
         $invoice = Invoice::where('tenant_id', tenant('id'))->with(['lineItems', 'payments'])->findOrFail($id);
-        return response()->json($invoice);
+
+        return $this->respond($request, 'admin.billing.invoice', [
+            'invoice' => $invoice,
+            'page-title' => "Invoice {$invoice->number}",
+        ]);
     }
 
     public function downloadInvoice(string $id)
@@ -51,16 +66,24 @@ class BillingController extends Controller
         return response($html, 200, ['Content-Type' => 'text/html']);
     }
 
-    public function paymentMethods()
+    public function paymentMethods(Request $request)
     {
         // Return saved payment methods (in production, integrate with Stripe customer object)
-        return response()->json(['methods' => []]);
+        return $this->respond($request, 'admin.billing.payment-methods', [
+            'methods' => [],
+            'page-title' => 'Payment Methods',
+        ]);
     }
 
-    public function plans()
+    public function plans(Request $request)
     {
         $plans = BillingPlan::where('is_active', true)->orderBy('sort_order')->get();
-        return response()->json($plans);
+
+        return $this->respond($request, 'admin.billing.plans', [
+            'plans' => $plans,
+            'currentPlan' => tenant()->plan,
+            'page-title' => 'Plans',
+        ]);
     }
 
     public function changePlan(Request $request)
@@ -68,6 +91,11 @@ class BillingController extends Controller
         $data = $request->validate(['plan_id' => 'required|uuid|exists:billing_plans,id']);
         $tenant = tenant();
         $tenant->update(['plan_id' => $data['plan_id']]);
-        return response()->json(['message' => 'Plan changed successfully.']);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json(['message' => 'Plan changed successfully.']);
+        }
+
+        return redirect()->route('admin.billing.plans')->with('success', 'Plan changed successfully.');
     }
 }

@@ -19,9 +19,14 @@ class ResolveWildcardDomain
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! tenant_has_feature('multi_domain')) {
-            return $next($request);
-        }
+        /*
+         * NOTE: the multi_domain feature flag can only be checked AFTER
+         * tenancy initializes — but wildcard resolution is what initializes
+         * tenancy for wildcard hosts. So the feature gate here would always
+         * return false and wildcard subdomains could never resolve.
+         * Domain lookup itself scopes to verified wildcard domains, so the
+         * flag gate is intentionally omitted at this stage.
+         */
 
         // If tenancy was already initialized by V3 middleware, do nothing
         if (tenancy()->initialized) {
@@ -40,7 +45,7 @@ class ResolveWildcardDomain
                 // Found a wildcard match — initialize tenancy manually
                 $tenant = $domain->tenant;
 
-                if (! $tenant || $tenant->status !== 'active') {
+                if (! $tenant || ! in_array($tenant->status, ['active', 'trial'], true)) {
                     abort(404, 'Tenant not found or inactive.');
                 }
 

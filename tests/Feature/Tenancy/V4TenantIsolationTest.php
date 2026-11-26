@@ -18,13 +18,13 @@ it('resolves exact domain to correct tenant', function () {
         'dns_verification_status' => 'verified',
     ]);
 
-    $request = request([], [], [], [], [], ['HTTP_HOST' => 'shop.advmedi.test']);
+    $request = \Illuminate\Http\Request::create('http://shop.advmedi.test/', 'GET', [], [], [], ['HTTP_HOST' => 'shop.advmedi.test']);
 
     $middleware = new \App\Http\Middleware\InitializeTenancyByDomain();
     $middleware->handle($request, fn() => response('ok'));
 
     expect(tenancy()->initialized)->toBeTrue();
-    expect(tenant('id'))->toBe($this->tenant->id);
+    expect((string) tenant('id'))->toEqual((string) $this->tenant->id);
 });
 
 it('resolves wildcard subdomain to correct tenant', function () {
@@ -36,7 +36,7 @@ it('resolves wildcard subdomain to correct tenant', function () {
         'dns_verification_status' => 'verified',
     ]);
 
-    $request = request([], [], [], [], [], ['HTTP_HOST' => 'paris.multilingual.test']);
+    $request = \Illuminate\Http\Request::create('http://paris.multilingual.test/', 'GET', [], [], [], ['HTTP_HOST' => 'paris.multilingual.test']);
 
     $init = new \App\Http\Middleware\InitializeTenancyByDomain();
     $init->handle($request, fn() => response('ok'));
@@ -45,7 +45,7 @@ it('resolves wildcard subdomain to correct tenant', function () {
     $wildcard->handle($request, fn() => response('ok'));
 
     expect(tenancy()->initialized)->toBeTrue();
-    expect(tenant('id'))->toBe($this->tenant->id);
+    expect((string) tenant('id'))->toEqual((string) $this->tenant->id);
     expect($request->attributes->get('wildcard_segment'))->toBe('paris');
 });
 

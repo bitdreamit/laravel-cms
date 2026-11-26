@@ -4,8 +4,8 @@ namespace Database\Seeders\Tenant;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use App\Models\Tenant\Role;
+use App\Models\Tenant\Permission;
 
 class RolePermissionSeeder extends Seeder
 {

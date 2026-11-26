@@ -12,9 +12,9 @@ class RagController extends Controller
 {
     public function __construct(protected RagService $ragService) {}
 
-    public function playground()
+    public function playground(Request $request)
     {
-        return response()->json([
+        $payload = [
             'enabled' => tenant_has_feature('ai_rag'),
             'settings' => [
                 'model' => config('ai.providers.' . config('ai.default_provider') . '.model'),
@@ -22,6 +22,17 @@ class RagController extends Controller
                 'chunk_size' => config('rag.chunking.size'),
                 'top_k' => config('rag.retrieval.top_k'),
             ],
+        ];
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($payload);
+        }
+
+        return response()->view('admin.rag.playground', [
+            'enabled' => $payload['enabled'],
+            'settings' => $payload['settings'],
+            'result' => null,
+            'page-title' => 'RAG Playground',
         ]);
     }
 
@@ -31,11 +42,19 @@ class RagController extends Controller
 
         $response = $this->ragService->ask(tenant('id'), $request->input('question'), auth()->id());
 
-        return response()->json([
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json([
+                'answer' => $response->answer,
+                'citations' => $response->citations,
+                'retrieved_chunks' => $response->retrievedChunks,
+                'latency_ms' => $response->latencyMs,
+            ]);
+        }
+
+        return redirect()->route('admin.rag.playground')->with('rag_result', [
+            'question' => $request->input('question'),
             'answer' => $response->answer,
             'citations' => $response->citations,
-            'retrieved_chunks' => $response->retrievedChunks,
-            'latency_ms' => $response->latencyMs,
         ]);
     }
 

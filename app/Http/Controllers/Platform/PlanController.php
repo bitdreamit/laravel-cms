@@ -9,10 +9,18 @@ use Illuminate\Support\Str;
 
 class PlanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $plans = BillingPlan::orderBy('sort_order')->paginate(20);
-        return response()->json($plans);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($plans);
+        }
+
+        return response()->view('platform.plans.index', [
+            'plans' => $plans,
+            'page-title' => 'Billing Plans',
+        ]);
     }
 
     public function store(Request $request)
@@ -36,27 +44,50 @@ class PlanController extends Controller
             'sort_order' => 'integer|min:0',
         ]);
 
-        $plan = BillingPlan::create(array_merge($data, ['id' => Str::uuid()]));
-        return response()->json($plan, 201);
+        $plan = BillingPlan::create(array_merge($data, ['id' => (string) Str::uuid()]));
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($plan, 201);
+        }
+
+        return redirect()->route('platform.plans.index')->with('success', "Plan \"{$plan->name}\" created.");
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $plan = BillingPlan::findOrFail($id);
-        return response()->json($plan);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($plan);
+        }
+
+        return response()->view('platform.plans.show', [
+            'plan' => $plan,
+            'page-title' => "Plan: {$plan->name}",
+        ]);
     }
 
     public function update(Request $request, string $id)
     {
         $plan = BillingPlan::findOrFail($id);
         $plan->update($request->all());
-        return response()->json($plan);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($plan);
+        }
+
+        return redirect()->route('platform.plans.index')->with('success', "Plan \"{$plan->name}\" updated.");
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $plan = BillingPlan::findOrFail($id);
         $plan->update(['is_active' => false]);
-        return response()->noContent();
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('platform.plans.index')->with('success', "Plan \"{$plan->name}\" deactivated.");
     }
 }

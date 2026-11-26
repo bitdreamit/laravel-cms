@@ -24,16 +24,30 @@ class ThemeBladeServiceProvider extends ServiceProvider
 
     protected function registerBladeDirectives(): void
     {
-        // @theme('key') — get a theme setting value
-        Blade::directive('theme', function ($expression) {
+        /*
+         * NOTE: these directives are intentionally named `themeSetting` /
+         * `ifThemeSetting` — NOT `theme`. Tailwind CSS v4 (used by Laravel 12
+         * health pages and modern themes) reserves `@theme { ... }` for its
+         * own CSS-variable syntax, which would collide with a Blade `@theme`
+         * directive and produce fatal "Cannot use [] for reading" errors.
+         */
+
+        // @themeSetting('key') — get a theme setting value
+        Blade::directive('themeSetting', function ($expression) {
+            if (trim($expression) === '') {
+                return "<?php /* bare @themeSetting — ignored */ ?>";
+            }
             return "<?php echo app(\App\Domain\Theme\Services\ThemeCustomizer::class)->getSettings()[{$expression}] ?? ''; ?>";
         });
 
-        // @iftheme('key') / @endiftheme — conditional on theme setting
-        Blade::directive('iftheme', function ($expression) {
+        // @ifThemeSetting('key') / @endIfThemeSetting — conditional on theme setting
+        Blade::directive('ifThemeSetting', function ($expression) {
+            if (trim($expression) === '') {
+                return '<?php if(false): ?>';
+            }
             return "<?php if(!empty(app(\App\Domain\Theme\Services\ThemeCustomizer::class)->getSettings()[{$expression}] ?? '')): ?>";
         });
-        Blade::directive('endiftheme', function () {
+        Blade::directive('endIfThemeSetting', function () {
             return '<?php endif; ?>';
         });
 

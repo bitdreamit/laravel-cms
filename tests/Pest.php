@@ -23,11 +23,10 @@ expect()->extend('toBeOneOf', function (array $expected) {
 */
 function createTenantWithFeature(string $feature): \App\Models\Central\Tenant
 {
-    $tenant = \App\Models\Central\Tenant::factory()->create(['status' => 'active']);
-    $data = $tenant->data ?? [];
-    $data['features'] = [$feature];
-    $tenant->data = $data;
-    $tenant->save();
-
-    return $tenant;
+    // stancl VirtualColumn: pass virtual attributes directly — writing
+    // $tenant->data = [...] is silently discarded on save.
+    return \App\Models\Central\Tenant::factory()->create([
+        'status' => 'active',
+        'features' => [$feature],
+    ]);
 }

@@ -22,7 +22,20 @@ class TenantController extends Controller
         }
 
         $tenants = $query->orderByDesc('created_at')->paginate(20);
-        return response()->json($tenants);
+
+        return $this->respond($request, 'platform.tenants.index', [
+            'tenants' => $tenants,
+            'page-title' => 'Tenants',
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        return response()->view('platform.tenants.form', [
+            'tenant' => null,
+            'plans' => \App\Models\Central\BillingPlan::where('is_active', true)->orderBy('sort_order')->get(),
+            'page-title' => 'Create Tenant',
+        ]);
     }
 
     public function store(Request $request)
@@ -36,7 +49,6 @@ class TenantController extends Controller
         ]);
 
         $tenant = Tenant::create([
-            'id' => Str::uuid(),
             'name' => $data['name'],
             'slug' => $data['slug'],
             'plan_id' => $data['plan_id'] ?? null,
@@ -46,7 +58,6 @@ class TenantController extends Controller
 
         if (! empty($data['domain'])) {
             Domain::create([
-                'id' => Str::uuid(),
                 'tenant_id' => $tenant->id,
                 'domain' => $data['domain'],
                 'is_primary' => true,
@@ -56,40 +67,80 @@ class TenantController extends Controller
             ]);
         }
 
-        return response()->json($tenant, 201);
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($tenant, 201);
+        }
+
+        return redirect()->route('platform.tenants.index')->with('success', "Tenant \"{$tenant->name}\" created.");
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $tenant = Tenant::with(['plan', 'currentTheme', 'domains'])->findOrFail($id);
-        return response()->json($tenant);
+
+        return $this->respond($request, 'platform.tenants.show', [
+            'tenant' => $tenant,
+            'page-title' => $tenant->name,
+        ]);
+    }
+
+    public function edit(Request $request, string $id)
+    {
+        $tenant = Tenant::with(['plan', 'domains'])->findOrFail($id);
+
+        return response()->view('platform.tenants.form', [
+            'tenant' => $tenant,
+            'plans' => \App\Models\Central\BillingPlan::where('is_active', true)->orderBy('sort_order')->get(),
+            'page-title' => "Edit: {$tenant->name}",
+        ]);
     }
 
     public function update(Request $request, string $id)
     {
         $tenant = Tenant::findOrFail($id);
         $tenant->update($request->only(['name', 'plan_id', 'status', 'data']));
-        return response()->json($tenant);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json($tenant);
+        }
+
+        return redirect()->route('platform.tenants.index')->with('success', "Tenant \"{$tenant->name}\" updated.");
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $tenant = Tenant::findOrFail($id);
+        $name = $tenant->name;
         $tenant->update(['status' => 'cancelled']);
-        return response()->noContent();
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->noContent();
+        }
+
+        return redirect()->route('platform.tenants.index')->with('success', "Tenant \"{$name}\" cancelled.");
     }
 
-    public function suspend(string $id)
+    public function suspend(Request $request, string $id)
     {
         $tenant = Tenant::findOrFail($id);
         $tenant->update(['status' => 'suspended']);
-        return response()->json(['message' => 'Tenant suspended.']);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json(['message' => 'Tenant suspended.']);
+        }
+
+        return redirect()->route('platform.tenants.index')->with('success', "Tenant \"{$tenant->name}\" suspended.");
     }
 
-    public function reactivate(string $id)
+    public function reactivate(Request $request, string $id)
     {
         $tenant = Tenant::findOrFail($id);
         $tenant->update(['status' => 'active']);
-        return response()->json(['message' => 'Tenant reactivated.']);
+
+        if ($request->wantsJson() || $request->expectsJson()) {
+            return response()->json(['message' => 'Tenant reactivated.']);
+        }
+
+        return redirect()->route('platform.tenants.index')->with('success', "Tenant \"{$tenant->name}\" reactivated.");
     }
 }

@@ -27,7 +27,6 @@ return [
     ],
     'providers' => ServiceProvider::defaultProviders()->merge([
         // Core — MUST be first (loads helpers + default string length)
-        \App\Providers\AppServiceProvider::class,
         \App\Providers\CmsServiceProvider::class,
 
         // V3 packages
@@ -35,7 +34,7 @@ return [
         \Spatie\Permission\PermissionServiceProvider::class,
         \Spatie\MediaLibrary\MediaLibraryServiceProvider::class,
         \Spatie\Activitylog\ActivitylogServiceProvider::class,
-        \App\Providers\FortifyServiceProvider::class,
+        
         \Laravel\Sanctum\SanctumServiceProvider::class,
         \Laravel\Telescope\TelescopeServiceProvider::class,
 

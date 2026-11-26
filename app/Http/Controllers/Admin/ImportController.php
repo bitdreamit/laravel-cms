@@ -4,15 +4,21 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\ImportJob;
+use App\Models\Tenant\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class ImportController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $jobs = ImportJob::where('tenant_id', tenant('id'))->orderByDesc('created_at')->paginate(20);
-        return response()->json($jobs);
+
+        return $this->respond($request, 'admin.imports.index', [
+            'jobs' => $jobs,
+            'collections' => Collection::where('tenant_id', tenant('id'))->orderBy('name')->get(),
+            'page-title' => 'Import / Export',
+        ]);
     }
 
     public function store(Request $request)
@@ -28,7 +34,6 @@ class ImportController extends Controller
         $path = $file->storeAs('imports', Str::uuid() . '.' . $file->getClientOriginalExtension());
 
         $job = ImportJob::create([
-            'id' => Str::uuid(),
             'tenant_id' => tenant('id'),
             'source_type' => $data['source_type'],
             'source_file' => $path,
@@ -41,19 +46,34 @@ class ImportController extends Controller
         // Dispatch the import job
         \App\Jobs\ProcessImport::dispatch($job->id);
 
-        return response()->json($job, 201);
+        return $this->redirectOrJson(
+            $request,
+            'admin.imports.index',
+            ['data' => $job],
+            'Import job queued.'
+        );
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $job = ImportJob::where('tenant_id', tenant('id'))->findOrFail($id);
-        return response()->json($job);
+
+        return $this->respond($request, 'admin.imports.show', [
+            'job' => $job,
+            'page-title' => "Import Job {$job->id}",
+        ]);
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
         $job = ImportJob::where('tenant_id', tenant('id'))->findOrFail($id);
         $job->delete();
-        return response()->noContent();
+
+        return $this->afterMutation(
+            $request,
+            'admin.imports.index',
+            ['deleted' => true],
+            'Import job deleted.'
+        );
     }
 }
