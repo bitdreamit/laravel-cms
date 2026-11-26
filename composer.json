@@ -1,5 +1,5 @@
 {
-    "name": "platform/laravel-cms-v4",
+    "name": "platform/laravel-cms",
     "type": "project",
     "description": "Custom Laravel 12 CMS V6 — World-class multi-tenant CMS surpassing Statamic Free + Pro",
     "keywords": ["laravel", "cms", "multi-tenant", "statamic", "themes", "ai", "workflow", "saml", "scim", "rag", "passkey", "webauthn"],
